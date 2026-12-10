@@ -1,0 +1,8 @@
+# Store text files with LF line endings; each checkout converts them as its platform needs.
+* text=auto
+
+# Binary files must never be changed by line-ending conversion.
+*.pdf binary
+*.png binary
+*.jpg binary
+*.ttf binary

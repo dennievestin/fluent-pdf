@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- .NET 10 needs the .NET 10 SDK (Visual Studio 2026 or the dotnet CLI). Older SDKs, such as the one in
+         Visual Studio 2022, build for .NET 8 only, which also runs on .NET 10. -->
+    <TargetFrameworks>net8.0</TargetFrameworks>
+    <TargetFrameworks Condition="$([MSBuild]::VersionGreaterThanOrEquals('$(NETCoreSdkVersion)', '10.0'))">net8.0;net10.0</TargetFrameworks>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <!-- CA1707: test names use underscores for readability. CA1861: inline expected arrays read better in asserts. -->
+    <NoWarn>$(NoWarn);CA1707;CA1861</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="4.0.2">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The tests use the sample's Noto Sans font (SIL Open Font License) instead of keeping a second copy. -->
+    <None Include="..\..\samples\FluentPdf.Samples\assets\fonts\NotoSans-Regular.ttf" Link="assets\NotoSans-Regular.ttf" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\samples\FluentPdf.Samples\assets\fonts\NotoSans-Bold.ttf" Link="assets\NotoSans-Bold.ttf" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\FluentPdf\FluentPdf.csproj" />
+  </ItemGroup>
+
+</Project>

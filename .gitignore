@@ -1,0 +1,16 @@
+bin/
+obj/
+*.user
+.vs/
+.idea/
+TestResults/
+samples/**/output/
+*.pdf
+
+# The example documents shown in the README are part of the repository.
+!docs/examples/*.pdf
+
+# NuGet packages built with dotnet pack
+artifacts/
+*.nupkg
+*.snupkg
