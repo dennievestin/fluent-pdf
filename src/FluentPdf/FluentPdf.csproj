@@ -14,7 +14,7 @@
     <PackageProjectUrl>https://github.com/dennievestin/fluent-pdf</PackageProjectUrl>
     <RepositoryUrl>https://github.com/dennievestin/fluent-pdf.git</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
-    <Version>0.1.0-preview.3</Version>
+    <Version>0.1.0-preview.4</Version>
     <Description>A small, dependency-free library for creating PDF documents such as invoices and transaction reports with a fluent C# API.</Description>
     <PackageTags>pdf;invoice;report;fluent;generator</PackageTags>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
@@ -24,7 +24,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <None Include="..\..\README.md" Pack="true" PackagePath="\" />
+    <!-- nuget.org shows only plain Markdown (no HTML), so the package has its own README. -->
+    <None Include="README.nuget.md" Pack="true" PackagePath="\README.md" />
     <None Include="..\..\THIRD-PARTY-NOTICES.md" Pack="true" PackagePath="\" />
     <InternalsVisibleTo Include="FluentPdf.Tests" />
   </ItemGroup>

@@ -42,7 +42,7 @@ Every example is in [`samples/FluentPdf.Samples`](https://github.com/dennievesti
     <td width="50%" valign="top">
       <a href="https://github.com/dennievestin/fluent-pdf/blob/main/docs/examples/price-list.pdf"><img src="https://raw.githubusercontent.com/dennievestin/fluent-pdf/main/docs/images/price-list.png" alt="International price list"></a>
       <h3><a href="https://github.com/dennievestin/fluent-pdf/blob/main/docs/examples/price-list.pdf">International price list</a></h3>
-      Set in an embedded TrueType font (Noto Sans) with regular, bold and italic faces, with prices in ten local currencies, including symbols such as ₺, ₹ and ₫ that the built-in fonts lack.
+      Set in an embedded TrueType font (Noto Sans) with regular, bold and italic faces, with prices in eight local currencies, including symbols such as ₺, ₹ and ₫ that the built-in fonts lack.
       <br><sub><a href="https://github.com/dennievestin/fluent-pdf/blob/main/samples/FluentPdf.Samples/PriceListExample.cs">PriceListExample.cs</a> · 1 page</sub>
     </td>
   </tr>
@@ -64,10 +64,10 @@ Every example is in [`samples/FluentPdf.Samples`](https://github.com/dennievesti
 
 ## Quick start
 
-Reference the library from your project:
+Add the package to your project (it is a preview, hence `--prerelease`):
 
 ```bash
-dotnet add reference path/to/src/FluentPdf/FluentPdf.csproj
+dotnet add package FluentPdf --prerelease
 ```
 
 Then describe your document:
