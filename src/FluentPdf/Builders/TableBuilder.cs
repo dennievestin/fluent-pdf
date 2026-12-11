@@ -130,7 +130,7 @@ public abstract class TableBuilderBase<TSelf>
 
         rows.AddRange(_summaryRows.Select(cells => CreateRow(cells, style => style.Bold(), background: null)));
 
-        var options = new TableOptions(_borders, _borderColor, _borderThickness, _paddingHorizontal, _paddingVertical, _repeatHeader);
+        var options = new TableOptions(_borders, _borderColor, _borderThickness, _paddingHorizontal, _paddingVertical, _repeatHeader, DefaultStyle.Size);
         return new TableBlock(widths, header, rows, options);
     }
 

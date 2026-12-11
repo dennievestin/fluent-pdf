@@ -24,6 +24,101 @@ internal static class TextWrapper
         return lines;
     }
 
+    /// <summary>
+    /// Splits <paramref name="text"/> into words and measures them once, so that the line count at many
+    /// different widths can be worked out quickly with <see cref="CountLines"/>.
+    /// </summary>
+    public static MeasuredText Prepare(string text, TextStyle style)
+    {
+        var font = style.ResolveFont();
+        var spaceWidth = font.MeasureWidth(" ", style.Size);
+        var paragraphs = text.ReplaceLineEndings("\n").Split('\n')
+            .Select(paragraph => paragraph.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+            .ToArray();
+        var widths = paragraphs
+            .Select(words => words.Select(word => font.MeasureWidth(word, style.Size)).ToArray())
+            .ToArray();
+
+        var min = 0f;
+        var max = 0f;
+        foreach (var wordWidths in widths)
+        {
+            // Add up a line the way WrapParagraph does, so the widest line is measured with its arithmetic.
+            var lineWidth = 0f;
+            for (var i = 0; i < wordWidths.Length; i++)
+            {
+                if (i == 0)
+                {
+                    lineWidth = wordWidths[0];
+                }
+                else
+                {
+                    lineWidth += spaceWidth + wordWidths[i];
+                }
+
+                min = Math.Max(min, wordWidths[i]);
+            }
+
+            max = Math.Max(max, lineWidth);
+        }
+
+        return new MeasuredText(paragraphs, widths, spaceWidth, font, style.Size, style.LineHeightInPoints, min, max);
+    }
+
+    /// <summary>
+    /// The number of lines <see cref="Wrap"/> produces at <paramref name="maxWidth"/>, and how many words it
+    /// has to break, without building the lines.
+    /// </summary>
+    public static (int Lines, int BrokenWords) CountLines(MeasuredText text, float maxWidth)
+    {
+        var lines = 0;
+        var broken = 0;
+        for (var p = 0; p < text.Words.Length; p++)
+        {
+            var words = text.Words[p];
+            var widths = text.WordWidths[p];
+            if (words.Length == 0)
+            {
+                lines++;
+                continue;
+            }
+
+            // Mirrors WrapParagraph step by step, including its floating-point arithmetic.
+            var lineOpen = false;
+            var lineWidth = 0f;
+            for (var i = 0; i < words.Length; i++)
+            {
+                var wordWidth = widths[i];
+                if (lineOpen && lineWidth + text.SpaceWidth + wordWidth <= maxWidth)
+                {
+                    lineWidth += text.SpaceWidth + wordWidth;
+                    continue;
+                }
+
+                if (lineOpen)
+                {
+                    lines++;
+                }
+
+                lineOpen = true;
+                if (wordWidth <= maxWidth)
+                {
+                    lineWidth = wordWidth;
+                    continue;
+                }
+
+                var pieces = BreakLongWord(words[i], text.Font, text.FontSize, maxWidth);
+                broken++;
+                lines += pieces.Count - 1;
+                lineWidth = text.Font.MeasureWidth(pieces[^1], text.FontSize);
+            }
+
+            lines++;
+        }
+
+        return (lines, broken);
+    }
+
     private static void WrapParagraph(string paragraph, FontFace font, float fontSize, float maxWidth, List<string> lines)
     {
         var words = paragraph.Split(' ', StringSplitOptions.RemoveEmptyEntries);
@@ -98,4 +193,27 @@ internal static class TextWrapper
 
         return pieces;
     }
+}
+
+/// <summary>Text split into words with their widths: everything needed to count its lines at any width.</summary>
+/// <param name="Words">The words of each paragraph (each line of the text as written).</param>
+/// <param name="WordWidths">The width of each word, in the same layout.</param>
+/// <param name="SpaceWidth">The width of a space.</param>
+/// <param name="Font">The font face, for breaking words that are wider than a line.</param>
+/// <param name="FontSize">The font size in points.</param>
+/// <param name="LineHeight">The height of one line in points.</param>
+/// <param name="Min">The longest word: the narrowest width that needs no broken words.</param>
+/// <param name="Max">The widest line when nothing wraps.</param>
+internal sealed record MeasuredText(
+    string[][] Words,
+    float[][] WordWidths,
+    float SpaceWidth,
+    FontFace Font,
+    float FontSize,
+    float LineHeight,
+    float Min,
+    float Max)
+{
+    /// <summary>True when there is no text at all.</summary>
+    public bool IsEmpty => Max <= 0;
 }

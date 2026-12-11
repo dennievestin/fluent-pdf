@@ -19,7 +19,7 @@ Invoices, bank statements, transaction reports and price lists, with tables that
 ## Features
 
 - **Fluent API.** Describe the document from top to bottom; no coordinates, no drawing code.
-- **Tables that span pages.** The header repeats on every page, rows never split in half, and summary rows close the table.
+- **Tables that span pages.** Columns size themselves to their content, the header repeats on every page, rows never split in half, and summary rows close the table.
 - **Invisible columns.** Place addresses, dates and totals side by side, spread evenly or with fixed widths.
 - **Header and footer on every page,** with your logo in the top left corner and "Page 2 of 5" page numbers.
 - **Any language your font covers.** The built-in fonts handle Western European text (å, ä, ö, é, ü, €). Embed a TrueType font for Greek, Cyrillic, Vietnamese, Korean and more; only the glyphs you use are stored.
@@ -86,8 +86,8 @@ PdfDocument.Create()
             .Column(c => c.Text("FROM", label).Text("Redwood Bank"))
             .Column(c => c.Text("BILL TO", label).Text("Northbridge Logistics")))
         .Table(order.Lines, table => table                         // continues across pages
-            .Column("Item", line => line.Name)
-            .Column("Amount", line => line.Amount.ToString("N2"), c => c.Width(80).AlignRight())
+            .Column("Item", line => line.Name)                     // columns fit their content
+            .Column("Amount", line => line.Amount.ToString("N2"), c => c.AlignRight())
             .StripedRows()
             .SummaryRow("Total", order.Total.ToString("N2"))))
     .Footer(footer => footer.PageNumber("Page {page} of {pages}"))
@@ -204,9 +204,9 @@ content.Columns(columns => columns
 
 ```csharp
 content.Table(transactions, table => table
-    .Column("Date", t => t.Date.ToString("yyyy-MM-dd"), c => c.Width(70))
-    .Column("Description", t => t.Description)                       // takes the remaining width
-    .Column("Amount", t => t.Amount.ToString("N2"), c => c.Width(80).AlignRight())
+    .Column("Date", t => t.Date.ToString("yyyy-MM-dd"))
+    .Column("Description", t => t.Description)
+    .Column("Amount", t => t.Amount.ToString("N2"), c => c.AlignRight())
     .HeaderBackground(Color.LightGray)
     .StripedRows()
     .SummaryRow(null, "Total", total.ToString("N2")));
@@ -221,6 +221,14 @@ content.Table(table => table
     .Row("Coffee", "3.50")
     .Row("Cake", "4.00"));
 ```
+
+Column widths:
+
+- **Without a width setting, a column fits its content.** The table measures every cell once, including the header and summary rows, and keeps the widths on every page.
+- When everything fits on one line, each column gets its widest text with 1.5 em between columns, and the space left over is shared in proportion so the table still fills the width.
+- When it does not fit, long text wraps onto more lines within its row and the widths are chosen to make the table as short as possible. Short values such as dates and amounts keep one line, and a wrapping column never becomes narrower than 8 em unless the page forces it.
+- When space is really short, the space between columns shrinks (to 0.8 em, then 0.5 em) before any word is broken, and words are only broken in a column whose longest word, such as a URL or an IBAN, cannot fit at all.
+- `Width(points)` fixes a column's width, and fixed columns are placed first. `RelativeWidth(weight)` columns share what the content-sized columns leave. Give every column `RelativeWidth(1)` for equal widths regardless of content.
 
 How tables split across pages:
 
@@ -239,6 +247,7 @@ Table settings:
 
 Column settings:
 
+- `AutoWidth()` (the default)
 - `Width(points)`
 - `RelativeWidth(weight)`
 - `AlignLeft()`, `AlignCenter()` and `AlignRight()`
@@ -288,7 +297,7 @@ src/FluentPdf/
 tests/FluentPdf.Tests/          xUnit tests
 samples/FluentPdf.Samples/      Invoice, transaction report, bank statement and price list (embedded font) examples
 docs/                           Example PDFs and README screenshots
-tools/                          Font metric generator and screenshot renderer
+tools/                          Font metric generator (produces StandardFontMetrics.g.cs)
 ```
 
 See [ARCHITECTURE.md](https://github.com/dennievestin/fluent-pdf/blob/main/ARCHITECTURE.md) for how layout and pagination work.
@@ -304,12 +313,10 @@ dotnet test
 
 The build treats warnings as errors, and every public member is documented. Keep it that way.
 
-If your change affects how documents look, update the examples and screenshots in `docs/`:
+If your change affects how documents look, regenerate the example PDFs in `docs/examples`:
 
 ```bash
 dotnet run --project samples/FluentPdf.Samples -- docs/examples
-pip install pymupdf pillow
-python tools/render_screenshots.py
 ```
 
 ## License

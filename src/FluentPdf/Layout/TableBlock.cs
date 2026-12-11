@@ -9,7 +9,8 @@ internal sealed record TableOptions(
     float BorderThickness,
     float CellPaddingHorizontal,
     float CellPaddingVertical,
-    bool RepeatHeader);
+    bool RepeatHeader,
+    float FontSize = 10f);
 
 /// <summary>One table row: a block per cell, plus an optional background color.</summary>
 internal sealed record TableRow(IReadOnlyList<IBlock> Cells, Color? Background, bool IsHeader = false);
@@ -29,30 +30,45 @@ internal sealed class TableBlock : IBlock
     private readonly TableOptions _options;
     private readonly bool _isContinuation;
 
+    // Measures the whole table once and is shared with the continuations on later pages, so the
+    // columns keep the same width on every page.
+    private readonly TableSizing _sizing;
+
     public TableBlock(
         IReadOnlyList<ColumnWidth> columns,
         TableRow? header,
         IReadOnlyList<TableRow> rows,
+        TableOptions options)
+        : this(columns, header, rows, options, isContinuation: false, new TableSizing(columns, header, rows, options))
+    {
+    }
+
+    private TableBlock(
+        IReadOnlyList<ColumnWidth> columns,
+        TableRow? header,
+        IReadOnlyList<TableRow> rows,
         TableOptions options,
-        bool isContinuation = false)
+        bool isContinuation,
+        TableSizing sizing)
     {
         _columns = columns;
         _header = header;
         _rows = rows;
         _options = options;
         _isContinuation = isContinuation;
+        _sizing = sizing;
     }
 
     public LayoutResult Layout(LayoutArea area)
     {
-        var (widths, offsets) = ColumnLayout.Arrange(_columns, area.Width, spacing: 0);
+        var columns = _sizing.Arrange(area.Width);
         var placed = new List<(Fragment Fragment, float Offset)>();
         var usedHeight = 0f;
 
         var showHeader = _header is not null && (!_isContinuation || _options.RepeatHeader);
         if (showHeader)
         {
-            var header = LayoutRow(_header!, widths, offsets, area.Height, area.IsTopOfPage);
+            var header = LayoutRow(_header!, columns, area.Height, area.IsTopOfPage);
             if (header.Fragment is null || !header.IsComplete)
             {
                 if (!area.IsTopOfPage)
@@ -70,7 +86,7 @@ internal sealed class TableBlock : IBlock
         for (var i = 0; i < _rows.Count; i++)
         {
             var isFirstRowOnPage = i == 0;
-            var row = LayoutRow(_rows[i], widths, offsets, area.Height - usedHeight, area.IsTopOfPage && isFirstRowOnPage);
+            var row = LayoutRow(_rows[i], columns, area.Height - usedHeight, area.IsTopOfPage && isFirstRowOnPage);
 
             if (row.Fragment is not null && row.IsComplete)
             {
@@ -103,20 +119,16 @@ internal sealed class TableBlock : IBlock
     }
 
     private TableBlock Continuation(IEnumerable<TableRow> rows) =>
-        new(_columns, _header, rows.ToList(), _options, isContinuation: true);
+        new(_columns, _header, rows.ToList(), _options, isContinuation: true, _sizing);
 
-    private RowResult LayoutRow(TableRow row, float[] widths, float[] offsets, float availableHeight, bool isTopOfPage)
+    private RowResult LayoutRow(TableRow row, ColumnPlacement[] columns, float availableHeight, bool isTopOfPage)
     {
-        var paddingX = _options.CellPaddingHorizontal;
         var paddingY = _options.CellPaddingVertical;
         var cellResults = new LayoutResult[row.Cells.Count];
 
         for (var i = 0; i < row.Cells.Count; i++)
         {
-            var cellArea = new LayoutArea(
-                Math.Max(1f, widths[i] - 2 * paddingX),
-                availableHeight - 2 * paddingY,
-                isTopOfPage);
+            var cellArea = new LayoutArea(columns[i].TextWidth, availableHeight - 2 * paddingY, isTopOfPage);
             cellResults[i] = row.Cells[i].Layout(cellArea);
 
             if (cellResults[i].Fragment is null)
@@ -133,7 +145,7 @@ internal sealed class TableBlock : IBlock
         }
 
         var fragment = new Fragment(height, (context, left, top) =>
-            DrawRow(context, row, cells, widths, offsets, left, top, height));
+            DrawRow(context, row, cells, columns, left, top, height));
 
         if (cellResults.All(result => result.IsComplete))
         {
@@ -148,14 +160,13 @@ internal sealed class TableBlock : IBlock
         RenderContext context,
         TableRow row,
         Fragment[] cells,
-        float[] widths,
-        float[] offsets,
+        ColumnPlacement[] columns,
         float left,
         float top,
         float height)
     {
         var canvas = context.Canvas;
-        var tableWidth = offsets[^1] + widths[^1];
+        var tableWidth = columns[^1].CellOffset + columns[^1].CellWidth;
 
         if (row.Background is { } background)
         {
@@ -164,17 +175,16 @@ internal sealed class TableBlock : IBlock
 
         for (var i = 0; i < cells.Length; i++)
         {
-            cells[i].Draw(context, left + offsets[i] + _options.CellPaddingHorizontal, top + _options.CellPaddingVertical);
+            cells[i].Draw(context, left + columns[i].CellOffset + columns[i].TextInset, top + _options.CellPaddingVertical);
         }
 
-        DrawBorders(canvas, row, widths, offsets, left, top, height, tableWidth);
+        DrawBorders(canvas, row, columns, left, top, height, tableWidth);
     }
 
     private void DrawBorders(
         PdfCanvas canvas,
         TableRow row,
-        float[] widths,
-        float[] offsets,
+        ColumnPlacement[] columns,
         float left,
         float top,
         float height,
@@ -192,9 +202,9 @@ internal sealed class TableBlock : IBlock
                 break;
 
             case TableBorders.Grid:
-                for (var i = 0; i < widths.Length; i++)
+                foreach (var column in columns)
                 {
-                    canvas.StrokeRectangle(left + offsets[i], top, widths[i], height, thickness, color);
+                    canvas.StrokeRectangle(left + column.CellOffset, top, column.CellWidth, height, thickness, color);
                 }
 
                 break;

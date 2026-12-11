@@ -26,6 +26,10 @@ internal sealed class TextBlock : IBlock
         _remainingLines = remainingLines;
     }
 
+    /// <summary>The paragraph split into measured words, for sizing table columns to their content.</summary>
+    public MeasuredText Prepare() =>
+        TextWrapper.Prepare(_remainingLines is null ? _text : string.Join('\n', _remainingLines), _style);
+
     public LayoutResult Layout(LayoutArea area)
     {
         var lines = _remainingLines ?? TextWrapper.Wrap(_text, _style, area.Width);

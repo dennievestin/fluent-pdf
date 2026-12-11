@@ -14,7 +14,7 @@
     <PackageProjectUrl>https://github.com/dennievestin/fluent-pdf</PackageProjectUrl>
     <RepositoryUrl>https://github.com/dennievestin/fluent-pdf.git</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
-    <Version>0.1.0-preview.1</Version>
+    <Version>0.1.0-preview.3</Version>
     <Description>A small, dependency-free library for creating PDF documents such as invoices and transaction reports with a fluent C# API.</Description>
     <PackageTags>pdf;invoice;report;fluent;generator</PackageTags>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
