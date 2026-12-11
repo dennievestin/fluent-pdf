@@ -1,0 +1,118 @@
+# Builds, tests and packs FluentPdf, and publishes it to nuget.org when a version tag is pushed.
+#
+# To release: set <Version> in src/FluentPdf/FluentPdf.csproj, commit, then push a tag with the
+# same version and a "v" in front, e.g. `git tag v0.1.0-preview.5 && git push origin v0.1.0-preview.5`.
+#
+# Running the workflow by hand (Actions > Release > Run workflow) builds, tests and packs without
+# publishing, so the package can be checked first. It is attached to the run as an artifact.
+#
+# Publishing uses nuget.org Trusted Publishing: no API key is stored here. It needs a trusted
+# publishing policy on nuget.org for this repository and release.yml, and a repository secret
+# NUGET_USER with the nuget.org profile name.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+
+      # Both SDKs: the net10.0 target is only built with SDK 10 or newer, and the tests run on both.
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+
+      - name: Read the version
+        id: version
+        run: |
+          version=$(dotnet msbuild src/FluentPdf/FluentPdf.csproj -getProperty:Version)
+          echo "Version in FluentPdf.csproj: $version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [[ "$GITHUB_REF_TYPE" == "tag" && "$GITHUB_REF_NAME" != "v$version" ]]; then
+            echo "::error::The tag $GITHUB_REF_NAME does not match the version in FluentPdf.csproj (v$version)."
+            exit 1
+          fi
+
+      - name: Build
+        run: dotnet build -c Release -p:ContinuousIntegrationBuild=true
+
+      - name: Test
+        run: dotnet test -c Release --no-build
+
+      - name: Pack
+        run: dotnet pack src/FluentPdf/FluentPdf.csproj -c Release --no-build -o artifacts -p:ContinuousIntegrationBuild=true
+
+      - name: Check the package
+        run: |
+          package="artifacts/FluentPdf.${{ steps.version.outputs.version }}.nupkg"
+          contents=$(unzip -l "$package")
+          for expected in lib/net8.0/FluentPdf.dll lib/net10.0/FluentPdf.dll README.md THIRD-PARTY-NOTICES.md; do
+            if ! grep -qE "[[:space:]]$expected\$" <<< "$contents"; then
+              echo "::error::$expected is missing from $package."
+              exit 1
+            fi
+          done
+          test -f "artifacts/FluentPdf.${{ steps.version.outputs.version }}.snupkg"
+          echo "$contents"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: packages
+          path: artifacts/
+          if-no-files-found: error
+
+  publish:
+    # Only a version tag publishes; a manual run stops after the build.
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-latest
+    environment: nuget
+    permissions:
+      contents: write   # create the GitHub release
+      id-token: write   # trusted publishing to nuget.org
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: packages
+          path: artifacts
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      # A short-lived API key (valid for an hour) in exchange for this run's GitHub identity.
+      - name: Log in to nuget.org
+        id: login
+        uses: NuGet/login@v1
+        with:
+          user: ${{ secrets.NUGET_USER }}
+
+      # The symbols package (.snupkg) next to it is pushed along with it.
+      - name: Push to nuget.org
+        run: >
+          dotnet nuget push "artifacts/FluentPdf.${{ needs.build.outputs.version }}.nupkg"
+          --api-key "${{ steps.login.outputs.NUGET_API_KEY }}"
+          --source https://api.nuget.org/v3/index.json
+          --skip-duplicate
+
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          prerelease=""
+          [[ "$VERSION" == *-* ]] && prerelease="--prerelease"
+          gh release create "$GITHUB_REF_NAME" artifacts/* \
+            --repo "$GITHUB_REPOSITORY" --title "FluentPdf $VERSION" --generate-notes $prerelease

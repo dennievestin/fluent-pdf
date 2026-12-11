@@ -319,6 +319,17 @@ If your change affects how documents look, regenerate the example PDFs in `docs/
 dotnet run --project samples/FluentPdf.Samples -- docs/examples
 ```
 
+### Releasing
+
+Releases are published to NuGet by the [Release workflow](https://github.com/dennievestin/fluent-pdf/blob/main/.github/workflows/release.yml). Set `<Version>` in `src/FluentPdf/FluentPdf.csproj`, commit, and push a tag with the same version:
+
+```bash
+git tag v0.1.0-preview.5
+git push origin v0.1.0-preview.5
+```
+
+The workflow builds, runs the tests on .NET 8 and 10, checks the package, publishes it to nuget.org and creates a GitHub release. It stops if the tag and the version differ. Running the workflow by hand from the Actions tab does everything except publishing, so the package can be checked first.
+
 ## License
 
 [MIT](https://github.com/dennievestin/fluent-pdf/blob/main/LICENSE). The font width tables are derived from Adobe's Core 14 AFM files, which may be used and distributed for any purpose provided Adobe's notice is kept. The samples include the Noto Sans fonts, which are licensed under the SIL Open Font License; they are not part of the library package. See [THIRD-PARTY-NOTICES.md](https://github.com/dennievestin/fluent-pdf/blob/main/THIRD-PARTY-NOTICES.md).
