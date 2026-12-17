@@ -64,10 +64,10 @@ Every example is in [`samples/FluentPdf.Samples`](https://github.com/dennievesti
 
 ## Quick start
 
-Add the package to your project (it is a preview, hence `--prerelease`):
+Add the package to your project:
 
 ```bash
-dotnet add package FluentPdf --prerelease
+dotnet add package FluentPdf
 ```
 
 Then describe your document:
@@ -324,8 +324,8 @@ dotnet run --project samples/FluentPdf.Samples -- docs/examples
 Releases are published to NuGet by the [Release workflow](https://github.com/dennievestin/fluent-pdf/blob/main/.github/workflows/release.yml). Set `<Version>` in `src/FluentPdf/FluentPdf.csproj`, commit, and push a tag with the same version:
 
 ```bash
-git tag v0.1.0-preview.5
-git push origin v0.1.0-preview.5
+git tag v1.0.1
+git push origin v1.0.1
 ```
 
 The workflow builds, runs the tests on .NET 8 and 10, checks the package, publishes it to nuget.org and creates a GitHub release. It stops if the tag and the version differ. Running the workflow by hand from the Actions tab does everything except publishing, so the package can be checked first.

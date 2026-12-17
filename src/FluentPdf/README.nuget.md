@@ -26,7 +26,7 @@ The full guide, the examples and the source code are on [GitHub](https://github.
 ## Quick start
 
 ```bash
-dotnet add package FluentPdf --prerelease
+dotnet add package FluentPdf
 ```
 
 ```csharp
@@ -68,7 +68,7 @@ The [guide on GitHub](https://github.com/dennievestin/fluent-pdf#guide) covers t
 
 ## Limitations
 
-This is a preview that focuses on a clean API and correct output.
+FluentPdf focuses on a clean API and correct output.
 
 - **Built-in fonts** cover Western European languages. Use an embedded TrueType font for other characters.
 - **Embedded fonts** must be TrueType (`.ttf`). There is no kerning, ligatures or shaping, so right-to-left and shaped scripts such as Arabic and Hebrew do not display correctly.

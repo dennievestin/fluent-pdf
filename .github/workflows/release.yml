@@ -1,7 +1,7 @@
 # Builds, tests and packs FluentPdf, and publishes it to nuget.org when a version tag is pushed.
 #
 # To release: set <Version> in src/FluentPdf/FluentPdf.csproj, commit, then push a tag with the
-# same version and a "v" in front, e.g. `git tag v0.1.0-preview.5 && git push origin v0.1.0-preview.5`.
+# same version and a "v" in front, e.g. `git tag v1.0.1 && git push origin v1.0.1`.
 #
 # Running the workflow by hand (Actions > Release > Run workflow) builds, tests and packs without
 # publishing, so the package can be checked first. It is attached to the run as an artifact.
